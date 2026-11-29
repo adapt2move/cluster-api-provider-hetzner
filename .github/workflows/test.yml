@@ -79,10 +79,13 @@ jobs:
         with:
           paths: ".coverage/junit.xml"
 
+      # Generate on the runner like release-a2m: upstream's builder image ships
+      # an older Go than go.mod asks for.
       - name: Check Release Manifests
         shell: bash
         run: |
-          make release-manifests
+          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.1
+          PATH="$(go env GOPATH)/bin:$PATH" make release-manifests BUILD_IN_CONTAINER=false
           ./hack/check-release-manifests.sh
 
       - name: Upload Report
