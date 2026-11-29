@@ -15,6 +15,10 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.github_token }}
+    # The fork builds with a newer Go than upstream's builder image ships
+    # (go.mod). auto lets the image's go command fetch the official toolchain.
+    env:
+      GOTOOLCHAIN: auto
     name: Verify Pull Request
     steps:
       - name: Checkout repository

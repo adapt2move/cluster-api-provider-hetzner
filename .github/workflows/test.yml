@@ -8,6 +8,7 @@ on: # yamllint disable-line rule:truthy
       - main
       - "releases/**"
       - "v1.1.x"
+      - "release-*-a2m"
     paths:
       - "**.go"
       - "**go.mod"

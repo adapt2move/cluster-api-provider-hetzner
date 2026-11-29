@@ -151,6 +151,12 @@ linters:
   exclusions:
     generated: lax
     rules:
+      # Adapt2Move fork: newer golangci-lint releases (staticcheck) flag the
+      # deprecated Cluster API v1beta1 packages, which the provider still serves
+      # and imports throughout, like upstream.
+      - linters:
+          - staticcheck
+        text: 'SA1019: .* is deprecated: This package is deprecated and is going to be removed when support for v1beta1 will be dropped'
       - linters:
           - revive
         text: 'exported: exported method .*\.(Reconcile|SetupWithManager|SetupWebhookWithManager) should have comment or be unexported'
