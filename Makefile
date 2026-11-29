@@ -793,7 +793,7 @@ ifeq ($(BUILD_IN_CONTAINER),true)
 		-v $(shell pwd):/src/cluster-api-provider-$(INFRA_PROVIDER)$(MOUNT_FLAGS) \
 		$(BUILDER_IMAGE):$(BUILDER_IMAGE_VERSION) $@;
 else
-	go run github.com/vektra/mockery/v2@v2.53.4
+	go run github.com/vektra/mockery/v2@v2.53.8
 endif
 
 .PHONY: generate
