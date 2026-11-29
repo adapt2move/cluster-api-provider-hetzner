@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # Build the manager binary
-FROM --platform=${BUILDPLATFORM} docker.io/library/golang:1.25.14-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 \
+FROM --platform=${BUILDPLATFORM} docker.io/library/golang:1.26.11-trixie@sha256:f9e99477a80ccd7adfb69780510b22c7249ce9169885f18aa762cd886e75e018 \
     AS build
 ARG TARGETOS TARGETARCH
 
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/root/.cache --mount=type=cache,target=/go/pkg \
     go build -mod=vendor -trimpath -ldflags "-s -w ${LDFLAGS} -extldflags '-static'" \
     -o manager main.go
 
-FROM --platform=${BUILDPLATFORM} gcr.io/distroless/static:nonroot
+FROM --platform=${BUILDPLATFORM} gcr.io/distroless/static:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 WORKDIR /
 COPY data/hetzner-installimage-v1.0.8.tgz /installimage.tgz
 COPY --from=build /src/cluster-api-provider-hetzner/manager .

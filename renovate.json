@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Adapt2Move fork. The org-wide Renovate skips forks (forkProcessing: disabled in its global config); this file opts the fork in so Go modules, the Go toolchain and the Dockerfile images on our release branch get updates and advisory fixes. It takes precedence over upstream's .github/renovate.json5, which is syself's self-hosted config.",
+  "forkProcessing": "enabled",
+  "baseBranchPatterns": [
+    "release-1.1-a2m"
+  ],
+  "dependencyDashboard": false,
+  "enabledManagers": [
+    "gomod",
+    "dockerfile",
+    "github-actions"
+  ],
+  "ignorePaths": [
+    "**/vendor/**",
+    "**/test/**",
+    "**/tests/**",
+    "images/builder/**",
+    "images/cache/**"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ],
+  "packageRules": [
+    {
+      "description": "Keep the Go toolchain in go.mod and the golang builder image in step: both on the same minor line",
+      "matchPackageNames": [
+        "go",
+        "golang",
+        "docker.io/library/golang"
+      ],
+      "groupName": "go toolchain"
+    }
+  ]
+}
