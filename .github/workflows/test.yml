@@ -8,7 +8,6 @@ on: # yamllint disable-line rule:truthy
       - main
       - "releases/**"
       - "v1.1.x"
-      - "release-*-a2m"
     paths:
       - "**.go"
       - "**go.mod"
@@ -84,7 +83,7 @@ jobs:
       - name: Check Release Manifests
         shell: bash
         run: |
-          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.1
+          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.0
           PATH="$(go env GOPATH)/bin:$PATH" make release-manifests BUILD_IN_CONTAINER=false
           ./hack/check-release-manifests.sh
 
