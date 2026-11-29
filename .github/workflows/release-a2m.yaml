@@ -1,9 +1,10 @@
 # Release workflow of the Adapt2Move fork. It replaces upstream's release.yml,
 # which pushes to ghcr.io/syself and needs syself's signing setup.
 #
-# Push a tag vX.Y.Z on a release branch (for example release-1.1-a2m). The fork
-# carries upstream's tags unchanged, so the guard job only lets tags through whose
-# commit is on a release-*-a2m branch; mirrored upstream tags build nothing.
+# Push a tag vX.Y.Z on main, which carries our patches rebased onto upstream's
+# main. The fork carries upstream's tags unchanged, so the guard job only lets
+# tags through whose commit is on main and on no upstream branch; mirrored
+# upstream tags build nothing.
 # The workflow builds the manager image for linux/amd64 and linux/arm64, pushes
 # it as ghcr.io/adapt2move/caph:<tag> and publishes a GitHub release of the tag
 # with infrastructure-components.yaml (pointing to that image), metadata.yaml
@@ -24,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   guard:
-    name: Only our release branches
+    name: Only our commits on main
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -34,19 +35,19 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           fetch-depth: 0
-      - name: Is the tag on a release-*-a2m branch?
+      - name: Is the tag one of our commits on main?
         id: check
         run: |
-          # release-*-a2m is rebased onto upstream, so it also contains upstream's
-          # tagged commits. Ours are on such a branch and on no upstream branch;
-          # the fork's mirrors of upstream branches can be stale, so ask upstream.
+          # main is rebased onto upstream, so it also contains upstream's tagged
+          # commits. Ours are on main and on no upstream branch; the fork's
+          # mirrors of upstream branches can be stale, so ask upstream.
           git fetch --quiet https://github.com/syself/cluster-api-provider-hetzner.git \
             '+refs/heads/*:refs/remotes/upstream/*'
-          if git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *origin/release-[0-9.]+-a2m$' \
+          if git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *origin/main$' \
             && ! git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *upstream/'; then
             echo "ours=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::$GITHUB_REF_NAME is not on a release-*-a2m branch (upstream tag), skipping"
+            echo "::notice::$GITHUB_REF_NAME is not one of our commits on main (upstream tag), skipping"
             echo "ours=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -131,7 +132,7 @@ jobs:
       # version upstream's builder image uses.
       - name: Install controller-gen
         run: |
-          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.1
+          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
       # Uses the Makefile's release target with our image prefix. It writes
@@ -159,19 +160,19 @@ jobs:
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          base="${tag%%-a2m.*}"
+          git fetch --quiet https://github.com/syself/cluster-api-provider-hetzner.git \
+            '+refs/heads/main:refs/remotes/upstream/main'
+          base="$(git merge-base "$tag" upstream/main)"
           {
-            echo "Adapt2Move build of Cluster API Provider Hetzner, based on upstream ${base}."
+            echo "Adapt2Move build of Cluster API Provider Hetzner, based on upstream main at ${base:0:8} ($(git log -1 --format=%s "$base"))."
             echo
             echo "Image: \`${IMAGE}:${tag}@${{ needs.manager-image.outputs.digest }}\` (linux/amd64, linux/arm64)"
             echo
             echo "See the [README](https://github.com/${GITHUB_REPOSITORY}/blob/${tag}/README.md) for the differences to upstream."
-            if git rev-parse -q --verify "refs/tags/${base}" >/dev/null; then
-              echo
-              echo "Changes since upstream ${base}:"
-              echo
-              git log --no-merges --format='- %s (%h)' "${base}..${tag}"
-            fi
+            echo
+            echo "Changes on top of upstream:"
+            echo
+            git log --no-merges --format='- %s (%h)' "${base}..${tag}"
           } > release-notes.md
           cat release-notes.md
 
