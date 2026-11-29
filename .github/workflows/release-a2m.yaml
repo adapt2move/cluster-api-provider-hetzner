@@ -37,7 +37,13 @@ jobs:
       - name: Is the tag on a release-*-a2m branch?
         id: check
         run: |
-          if git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *origin/release-[0-9.]+-a2m$'; then
+          # release-*-a2m is rebased onto upstream, so it also contains upstream's
+          # tagged commits. Ours are on such a branch and on no upstream branch;
+          # the fork's mirrors of upstream branches can be stale, so ask upstream.
+          git fetch --quiet https://github.com/syself/cluster-api-provider-hetzner.git \
+            '+refs/heads/*:refs/remotes/upstream/*'
+          if git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *origin/release-[0-9.]+-a2m$' \
+            && ! git branch -r --contains "$GITHUB_SHA" | grep -qE '^ *upstream/'; then
             echo "ours=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::$GITHUB_REF_NAME is not on a release-*-a2m branch (upstream tag), skipping"
@@ -119,14 +125,22 @@ jobs:
         with:
           go-version-file: "go.mod"
 
+      # Upstream's builder image ships an older Go than go.mod asks for, so the
+      # generators run on the runner instead: the official Go toolchain from
+      # setup-go and controller-gen built from its upstream source, at the
+      # version upstream's builder image uses.
+      - name: Install controller-gen
+        run: |
+          go install sigs.k8s.io/controller-tools/cmd/controller-gen@v0.20.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       # Uses the Makefile's release target with our image prefix. It writes
       # ghcr.io/adapt2move/caph:<tag> into config/default and builds the
-      # release manifests into out/. IMAGE_PREFIX also names the builder image
-      # that runs controller-gen, so keep that one on upstream's public image.
+      # release manifests into out/.
       - name: Generate release artifacts
         run: |
           make release RELEASE_TAG="$GITHUB_REF_NAME" IMAGE_PREFIX="$IMAGE_PREFIX" \
-            BUILDER_IMAGE=ghcr.io/syself/caph-builder
+            BUILD_IN_CONTAINER=false
 
       - name: Check release artifacts
         run: |
