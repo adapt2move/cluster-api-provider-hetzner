@@ -74,8 +74,10 @@ jobs:
 
   # The builder image's golangci-lint is built with an older Go and cannot load
   # packages for the Go version in go.mod. The official action uses a release
-  # built with a current Go. only-new-issues: upstream code is linted upstream;
-  # here only the fork's changes count.
+  # built with a current Go. Upstream code is linted upstream; here only the
+  # fork's changes count: issues in commits that are not on upstream main.
+  # (only-new-issues reads the PR diff from the API, which fails on large
+  # vendor updates and then reports every upstream issue.)
   lint-golang:
     name: "Lint Golang Code"
     runs-on: ubuntu-latest
@@ -92,9 +94,15 @@ jobs:
         with:
           go-version-file: "go.mod"
 
+      - name: Find the upstream base
+        id: base
+        run: |
+          git fetch --quiet https://github.com/syself/cluster-api-provider-hetzner.git \
+            '+refs/heads/main:refs/remotes/upstream/main'
+          echo "rev=$(git merge-base HEAD upstream/main)" >> "$GITHUB_OUTPUT"
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
-          only-new-issues: true
-          args: --timeout 25m
+          args: --timeout 25m --new-from-rev=${{ steps.base.outputs.rev }}
